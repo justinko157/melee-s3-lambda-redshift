@@ -44,8 +44,10 @@ Run the unit tests any time: `uv run pytest -q`
 4. **Tools** (already installed on this machine via scoop): `scoop install aws terraform`
 5. **Connect the CLI:**
    ```bash
-   aws configure sso          # SSO start URL = the portal URL; SSO region us-east-1;
-                              # default region us-east-1; profile name: melee
+   aws configure sso          # SSO start URL = the portal URL; SSO region = the region where you
+                              # enabled Identity Center (it can differ from us-east-1);
+                              # default client region us-east-1; profile name: melee
+                              # Run it in a real terminal window: it needs interactive prompts.
    echo 'export AWS_PROFILE=melee' >> ~/.bashrc
    # Git Bash rewrites arguments that start with "/" into Windows paths, which breaks
    # commands like `aws logs tail /aws/lambda/...`. This turns that off:
@@ -74,6 +76,7 @@ aws lambda invoke --function-name melee-extract \
   --payload '{"start_date":"2026-11-28","end_date":"2026-11-29"}' out.json && cat out.json
 ```
 
+First real run (2026-11-28..29): 60 tournaments, 70 events, 1,510 sets in ~80 s; each load ~7 s.
 `out.json` shows counts per table, the S3 keys written, and `"truncated": true` if it hit the
 per-run cap (`max_tournaments`, default 200) or the Lambda's time budget. The run stops
 fetching with 2 minutes left so it can still write what it collected.
