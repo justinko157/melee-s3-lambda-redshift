@@ -44,6 +44,12 @@ def test_build_statements_uses_iam_role_and_stage():
     assert "ROW_NUMBER() OVER (PARTITION BY id ORDER BY loaded_at DESC)" in s[3]
 
 
+def test_insert_derived_table_has_alias():
+    # Redshift rejects "subquery in FROM must have an alias"
+    s = build_statements("events", "s3://b/raw/melee/events/dt=2026-11-30/p.json", "arn:r")
+    assert s[3].endswith(") AS dedup WHERE rn = 1;")
+
+
 def test_build_statements_rejects_quote_in_uri():
     with pytest.raises(ValueError):
         build_statements("sets", "s3://b/raw/melee/sets/dt=2026-11-30/it's.json", "arn:r")

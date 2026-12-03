@@ -46,7 +46,11 @@ Run the unit tests any time: `uv run pytest -q`
    ```bash
    aws configure sso          # SSO start URL = the portal URL; SSO region us-east-1;
                               # default region us-east-1; profile name: melee
-   echo 'export AWS_PROFILE=melee' >> ~/.bashrc && source ~/.bashrc
+   echo 'export AWS_PROFILE=melee' >> ~/.bashrc
+   # Git Bash rewrites arguments that start with "/" into Windows paths, which breaks
+   # commands like `aws logs tail /aws/lambda/...`. This turns that off:
+   echo 'export MSYS_NO_PATHCONV=1' >> ~/.bashrc
+   source ~/.bashrc
    aws sts get-caller-identity   # shows your account and an AWSReservedSSO_AdministratorAccess role
    ```
 6. **Check Redshift Serverless free-trial credit** — Redshift console; new accounts usually get it.
@@ -71,7 +75,8 @@ aws lambda invoke --function-name melee-extract \
 ```
 
 `out.json` shows counts per table, the S3 keys written, and `"truncated": true` if it hit the
-per-run cap (`max_tournaments`, default 25).
+per-run cap (`max_tournaments`, default 200) or the Lambda's time budget. The run stops
+fetching with 2 minutes left so it can still write what it collected.
 
 **Watch the event trigger fire:**
 
@@ -81,8 +86,12 @@ aws s3 ls "s3://$BUCKET/raw/melee/" --recursive
 aws logs tail /aws/lambda/melee-load --since 15m    # one "FINISHED s3://..." per file
 ```
 
-**Query it:** Redshift console → *Query editor v2* → connect to workgroup `melee`, database
-`dev` (*Federated user* works because you're an admin). See the queries below.
+**Query it:** Redshift console → *Query editor v2* → workgroup `melee` → *Create connection*
+→ **AWS Secrets Manager**, then pick the secret named by
+`terraform -chdir=infra output -raw admin_secret_arn` (database `dev`). That logs you in as
+`melee_admin`, who owns the tables. Don't use *Federated user*: it logs you in as a new
+database user created for your SSO role, which has no rights on `melee.*`, even though
+you're an AWS admin. See the queries below.
 
 **Show the loads are idempotent:** copying an object onto itself fires a new `ObjectCreated`
 event, so the same file loads again. Row counts must not change.
@@ -117,7 +126,7 @@ session's backfill pulls the data again.
 
 The setup SQL pre-creates the database user `"IAMR:melee-load-lambda"`, which is the name Redshift
 gives the load Lambda's IAM role. If Redshift names it differently in your account, run
-`SELECT usename FROM pg_user;` in Query Editor v2 (as admin), put the name you see into
+`SELECT usename FROM pg_user;` in Query Editor v2 (connected with the admin secret), put the name you see into
 `infra/sql/05–07`, and run `terraform apply` again (`-replace` the `ddl_05`…`ddl_07` statements).
 
 ## Example queries

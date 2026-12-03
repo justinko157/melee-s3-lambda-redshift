@@ -22,9 +22,9 @@ variable "base_capacity" {
 }
 
 variable "max_tournaments" {
-  description = "Cap on tournaments per extract run, so a run finishes well inside Lambda's 15 minutes."
+  description = "Cap on tournaments per extract run. The run also stops on its own with 2 minutes of Lambda time left."
   type        = number
-  default     = 25
+  default     = 200
 }
 
 variable "load_reserved_concurrency" {

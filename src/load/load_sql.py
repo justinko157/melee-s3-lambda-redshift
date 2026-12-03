@@ -38,5 +38,5 @@ def build_statements(table: str, s3_uri: str, iam_role_arn: str) -> list[str]:
         f"DELETE FROM {target} USING {stage} WHERE {target}.id = {stage}.id;",
         f"INSERT INTO {target} ({cols}) SELECT {cols} FROM ("
         f"SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY loaded_at DESC) AS rn "
-        f"FROM {stage}) WHERE rn = 1;",
+        f"FROM {stage}) AS dedup WHERE rn = 1;",
     ]

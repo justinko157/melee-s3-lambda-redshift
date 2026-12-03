@@ -21,3 +21,8 @@ output "startgg_secret_arn" {
 output "copy_role_arn" {
   value = aws_iam_role.copy.arn
 }
+
+output "admin_secret_arn" {
+  description = "Secrets Manager secret holding the Redshift admin login (use it to connect in Query Editor v2)."
+  value       = aws_redshiftserverless_namespace.main.admin_password_secret_arn
+}

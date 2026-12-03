@@ -18,6 +18,7 @@ log = logging.getLogger()
 log.setLevel(logging.INFO)
 
 MAX_SPAN_DAYS = 31
+TIME_RESERVE_MS = 120_000  # stop fetching with 2 minutes left so the S3 writes still happen
 TABLES = ("tournaments", "events", "sets")
 
 
@@ -45,7 +46,8 @@ def _midnight(d: date) -> int:
 
 
 def run_extract(client, put_object: Callable[[str, bytes], None], start: date, end: date,
-                run_ts: str, loaded_at: str, max_tournaments: int) -> dict:
+                run_ts: str, loaded_at: str, max_tournaments: int,
+                out_of_time: Callable[[], bool] = lambda: False) -> dict:
     lo, hi = _midnight(start), _midnight(end + timedelta(days=1))
     # start.gg filters on startAt, so look back a week to catch multi-day events ending in the window.
     after = _midnight(start - timedelta(days=7))
@@ -56,7 +58,7 @@ def run_extract(client, put_object: Callable[[str, bytes], None], start: date, e
         end_at = t.get("endAt")
         if end_at is None or not (lo <= end_at < hi):
             continue
-        if len(out["tournaments"]) >= max_tournaments:
+        if len(out["tournaments"]) >= max_tournaments or out_of_time():
             truncated = True
             break
         out["tournaments"].append(tournament_row(t, loaded_at))
@@ -69,7 +71,8 @@ def run_extract(client, put_object: Callable[[str, bytes], None], start: date, e
                     out["sets"].append(set_row(s, e["id"], loaded_at))
 
     if truncated:
-        log.warning("hit max_tournaments=%d; window %s..%s truncated", max_tournaments, start, end)
+        log.warning("stopped early (max_tournaments=%d or Lambda time budget); window %s..%s truncated",
+                    max_tournaments, start, end)
 
     keys = []
     for table in TABLES:
@@ -106,6 +109,8 @@ def lambda_handler(event, context):
         StartggClient(token), put_object, start, end,
         run_ts=now.strftime("%Y%m%dT%H%M%SZ"),
         loaded_at=now.strftime("%Y-%m-%d %H:%M:%S"),
-        max_tournaments=int(os.environ.get("MAX_TOURNAMENTS", "25")),
+        max_tournaments=int(os.environ.get("MAX_TOURNAMENTS", "200")),
+        out_of_time=lambda: context is not None
+        and context.get_remaining_time_in_millis() < TIME_RESERVE_MS,
     )
     return {"start_date": start.isoformat(), "end_date": end.isoformat(), **result}

@@ -139,6 +139,17 @@ def test_run_extract_caps_and_flags_truncated():
     assert client.set_calls == [10, 20]
 
 
+def test_run_extract_stops_when_out_of_time_and_still_writes():
+    client = FakeClient([tourney(i, unix(2026, 11, 29, 22)) for i in (1, 2, 3)])
+    checks = iter([False, False, True])
+    written = {}
+    result = run_extract(client, lambda k, b: written.__setitem__(k, b), date(2026, 11, 29),
+                         date(2026, 11, 30), RUN_TS, LOADED, max_tournaments=200,
+                         out_of_time=lambda: next(checks))
+    assert result["tournaments"] == 2 and result["truncated"] is True
+    assert len(written) == 3  # what was gathered before the deadline is still saved
+
+
 def test_handler_missing_token_message(monkeypatch):
     class FakeSecrets:
         def get_secret_value(self, SecretId):
