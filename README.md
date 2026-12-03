@@ -23,7 +23,7 @@ melee-load Lambda ── Redshift Data API, one transaction:
 ```
 
 Layout: `src/extract/` and `src/load/` (Lambda code, stdlib + boto3 only), `tests/`,
-`infra/` (Terraform + `infra/sql/` DDL), `scripts/put_token.sh`, design docs in `docs/`.
+`infra/` (Terraform + `infra/sql/` DDL), `scripts/put_token.sh`.
 
 Run the unit tests any time: `uv run pytest -q`
 

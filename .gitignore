@@ -9,3 +9,4 @@ infra/.terraform.tfstate.lock.info
 .superpowers/
 out.json
 infra/tfplan
+docs/
