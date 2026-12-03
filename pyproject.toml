@@ -1,0 +1,15 @@
+[project]
+name = "melee-pipeline"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "boto3>=1.44.18",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src/extract", "src/load"]
+testpaths = ["tests"]
