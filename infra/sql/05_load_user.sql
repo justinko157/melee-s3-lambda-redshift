@@ -1,0 +1,1 @@
+CREATE USER "IAMR:melee-load-lambda" PASSWORD DISABLE;

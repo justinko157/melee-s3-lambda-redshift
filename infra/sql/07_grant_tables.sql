@@ -1,0 +1,1 @@
+GRANT SELECT, INSERT, DELETE ON ALL TABLES IN SCHEMA melee TO "IAMR:melee-load-lambda";
