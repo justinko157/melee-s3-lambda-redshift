@@ -120,6 +120,9 @@ A scheduled run extracts *yesterday* (UTC). Set it back (plain `apply`) or just 
 
 ```bash
 terraform -chdir=infra destroy
+# Redshift only schedules its own admin-password secret for deletion. Remove it now,
+# or the next apply can't reuse the name:
+aws secretsmanager delete-secret --secret-id 'redshift!melee-melee_admin' --force-delete-without-recovery
 ```
 
 This deletes everything, including the bucket, its data, and the log groups. The next
